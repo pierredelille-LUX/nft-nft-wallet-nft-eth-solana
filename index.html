@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NFT Wallet Tracker</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">N</div>
+          <div>
+            <h1>NFT Wallet Tracker</h1>
+            <p id="last-updated">等待同步</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="connection-state" class="status-pill">离线</span>
+          <button id="refresh-button" class="primary-button" type="button">
+            <span aria-hidden="true">↻</span>
+            刷新
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" aria-label="钱包与数据源">
+          <section class="panel auth-panel">
+            <div class="panel-title-row">
+              <h2>Google ID</h2>
+              <span id="profile-scope" class="tiny-badge">匿名</span>
+            </div>
+            <div id="account-card" class="account-card" hidden>
+              <img id="account-avatar" alt="" class="account-avatar">
+              <div class="account-copy">
+                <strong id="account-name">未登录</strong>
+                <span id="account-email">本地匿名数据</span>
+              </div>
+              <button id="sign-out-button" class="ghost-button" type="button">退出</button>
+            </div>
+            <label>
+              <span>Google OAuth Client ID</span>
+              <input id="google-client-id" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com">
+            </label>
+            <div id="google-button" class="google-button"></div>
+            <p id="auth-message" class="form-message" role="status"></p>
+          </section>
+
+          <section class="panel">
+            <h2>添加地址</h2>
+            <form id="address-form" class="address-form">
+              <label>
+                <span>链</span>
+                <select id="chain-input" required>
+                  <option value="ethereum">Ethereum</option>
+                  <option value="solana">Solana</option>
+                </select>
+              </label>
+              <label>
+                <span>地址</span>
+                <input id="address-input" autocomplete="off" placeholder="0x... 或 Solana 地址" required>
+              </label>
+              <label>
+                <span>标签</span>
+                <input id="label-input" autocomplete="off" placeholder="主钱包 / 金库">
+              </label>
+              <button class="full-button" type="submit">添加钱包</button>
+              <p id="form-message" class="form-message" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title-row">
+              <h2>地址列表</h2>
+              <span id="address-count" class="tiny-badge">0</span>
+            </div>
+            <div id="address-list" class="address-list"></div>
+          </section>
+
+          <section class="panel settings-panel">
+            <h2>数据源</h2>
+            <label>
+              <span>Alchemy ETH Key</span>
+              <input id="alchemy-key" type="password" autocomplete="off" placeholder="ETH NFT 与余额">
+            </label>
+            <label>
+              <span>Helius Solana Key</span>
+              <input id="helius-key" type="password" autocomplete="off" placeholder="Solana DAS 与余额">
+            </label>
+            <label>
+              <span>刷新间隔</span>
+              <input id="refresh-seconds" type="number" min="30" step="30">
+            </label>
+            <label class="switch-row">
+              <input id="auto-refresh" type="checkbox">
+              <span>自动刷新</span>
+            </label>
+            <label class="switch-row">
+              <input id="demo-mode" type="checkbox">
+              <span>演示数据</span>
+            </label>
+          </section>
+        </aside>
+
+        <main class="content">
+          <section class="metrics-grid" aria-label="资产统计">
+            <article class="metric-card">
+              <span class="metric-label">NFT 总数</span>
+              <strong id="metric-nfts">0</strong>
+              <span id="metric-unpriced" class="metric-note">0 个未估值</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">Collection</span>
+              <strong id="metric-collections">0</strong>
+              <span id="metric-wallets" class="metric-note">0 个钱包</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">NFT 估值</span>
+              <strong id="metric-nft-value">$0.00</strong>
+              <span class="metric-note">按可用 floor price</span>
+            </article>
+            <article class="metric-card">
+              <span class="metric-label">原生资产</span>
+              <strong id="metric-native-value">$0.00</strong>
+              <span id="metric-native-detail" class="metric-note">ETH / SOL</span>
+            </article>
+          </section>
+
+          <section class="control-strip">
+            <nav class="tabs" aria-label="视图">
+              <button class="tab-button active" type="button" data-tab="nfts">NFT</button>
+              <button class="tab-button" type="button" data-tab="collections">集合</button>
+              <button class="tab-button" type="button" data-tab="wallets">钱包</button>
+              <button class="tab-button" type="button" data-tab="activity">状态</button>
+            </nav>
+
+            <div class="filters">
+              <div class="segmented" aria-label="链筛选">
+                <button class="segment active" type="button" data-chain-filter="all">全部</button>
+                <button class="segment" type="button" data-chain-filter="ethereum">ETH</button>
+                <button class="segment" type="button" data-chain-filter="solana">SOL</button>
+              </div>
+              <div class="search-wrap">
+                <input id="search-input" class="search-input" autocomplete="off" placeholder="搜索 NFT、集合、地址">
+                <button id="clear-search" class="clear-search" type="button" aria-label="清除搜索">×</button>
+              </div>
+              <select id="sort-input" class="sort-input" aria-label="排序">
+                <option value="value-desc">估值高到低</option>
+                <option value="collection">集合</option>
+                <option value="name">名称</option>
+                <option value="chain">链</option>
+              </select>
+            </div>
+          </section>
+
+          <section id="nfts-panel" class="tab-panel active">
+            <div id="nft-grid" class="nft-grid"></div>
+          </section>
+
+          <section id="collections-panel" class="tab-panel">
+            <div id="collection-table" class="data-table"></div>
+          </section>
+
+          <section id="wallets-panel" class="tab-panel">
+            <div id="wallet-table" class="data-table"></div>
+          </section>
+
+          <section id="activity-panel" class="tab-panel">
+            <div id="activity-list" class="activity-list"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
